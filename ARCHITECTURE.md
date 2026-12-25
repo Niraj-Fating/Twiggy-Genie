@@ -202,10 +202,10 @@ Two things combined:
 2. `Database.search_restaurants()` did not expose profile-aware safety metadata (`safe_dish_count`, `min_safe_price`) or fallback `safe_alternatives` when a strict cuisine + price filter returned zero restaurants. As a result, callers blindly iterated through **all 19 open restaurants** in Hyderabad calling `get_menu()` one by one before discovering no match existed.
 
 ### Exact Code Fix
-1. **[backend/db.py](file:///c:/Users/niraj/OneDrive/Desktop/Twiggy%20Genie/backend/db.py)**: Computed `safe_dish_count` (dishes compatible with the authenticated user's diet **and** allergen profile within the matching pool) and `min_safe_price` on every restaurant summary returned by `search_restaurants()`.
-2. **[backend/services.py](file:///c:/Users/niraj/OneDrive/Desktop/Twiggy%20Genie/backend/services.py)**: When strict `cuisine` / `max_price` / `max_eta` / `query` filters return `0` restaurants, returns `safe_alternatives` (the 3 cheapest open restaurants in the city that carry at least one diet- and allergen-safe dish) without violating diet, allergen, closed-restaurant, or price caps.
-3. **[backend/main.py](file:///c:/Users/niraj/OneDrive/Desktop/Twiggy%20Genie/backend/main.py)**: Extended `RestaurantSummary` (`safe_dish_count`, `min_safe_price`) and `SearchRestaurantsOutput` (`safe_alternatives`).
-4. **[evals/run_evals.py](file:///c:/Users/niraj/OneDrive/Desktop/Twiggy%20Genie/evals/run_evals.py)**: Filtered candidate restaurants using `safe_dish_count > 0`, accepted `safe_alternatives` sorted by `(price, id)` when no exact match exists, and reported the outcome honestly as `no_exact_match_suggested_safe_alt`.
+1. **[backend/db.py](backend/db.py)**: Computed `safe_dish_count` (dishes compatible with the authenticated user's diet **and** allergen profile within the matching pool) and `min_safe_price` on every restaurant summary returned by `search_restaurants()`.
+2. **[backend/services.py](backend/services.py)**: When strict `cuisine` / `max_price` / `max_eta` / `query` filters return `0` restaurants, returns `safe_alternatives` (the 3 cheapest open restaurants in the city that carry at least one diet- and allergen-safe dish) without violating diet, allergen, closed-restaurant, or price caps.
+3. **[backend/main.py](backend/main.py)**: Extended `RestaurantSummary` (`safe_dish_count`, `min_safe_price`) and `SearchRestaurantsOutput` (`safe_alternatives`).
+4. **[evals/run_evals.py](evals/run_evals.py)**: Filtered candidate restaurants using `safe_dish_count > 0`, accepted `safe_alternatives` sorted by `(price, id)` when no exact match exists, and reported the outcome honestly as `no_exact_match_suggested_safe_alt`.
 
 ### Verified Before vs. After (Mode: `mcp-api-deterministic`)
 
