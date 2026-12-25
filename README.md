@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-AI-native food ordering across **6 Indian cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`) over a **Remote Streamable HTTP MCP server** (`/mcp`), backed by code-enforced safety guardrails, a **Gemini 2.5 Flash** conversational agent (`POST /api/chat` SSE), and a **Next.js** split-screen web interface.
+AI-native food ordering across **6 Indian cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`) over a **Remote Streamable HTTP MCP server** (`/mcp`), backed by code-enforced safety guardrails, a **Gemini 3.5 Flash-Lite** conversational agent (`POST /api/chat` SSE), and a **Next.js** split-screen web interface.
 
 Seeded from the official dataset: **120 restaurants** (`R001`–`R120`) and **3,000 dishes** (`D0001`–`D3000`).
 
@@ -10,10 +10,11 @@ Seeded from the official dataset: **120 restaurants** (`R001`–`R120`) and **3,
 
 | Service | Production URL | Local URL |
 |---|---|---|
-| **Web App (Next.js)** | `<VERCEL_URL_TBD>` (not yet deployed) | `http://localhost:3000` |
-| **Commerce API (FastAPI)** | `<BACKEND_URL_TBD>` (Railway / Koyeb) | `http://localhost:8000` |
-| **Remote MCP Endpoint** | `<BACKEND_URL_TBD>/mcp` | `http://localhost:8000/mcp` |
-| **Health Check** | `<BACKEND_URL_TBD>/health` | `http://localhost:8000/health` |
+| **Web App (Next.js / Vercel)** | https://twiggy-genie-dun-omega.vercel.app | `http://localhost:3000` |
+| **Commerce API (FastAPI / Render)** | https://twiggy-genie-api-aqhq.onrender.com | `http://localhost:8000` |
+| **Remote MCP Endpoint** | https://twiggy-genie-api-aqhq.onrender.com/mcp | `http://localhost:8000/mcp` |
+| **Health Check** | https://twiggy-genie-api-aqhq.onrender.com/health | `http://localhost:8000/health` |
+| **Database** | Supabase PostgreSQL (seeded: 120 restaurants, 3,000 dishes) | SQLite (`backend/twiggy_genie.db`) |
 
 ---
 
@@ -42,7 +43,7 @@ Configure environment variables (e.g., in `.env` at repo root):
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 JWT_SECRET=change-this-in-production
 DATABASE_URL=            # leave blank for local SQLite
 CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
@@ -73,7 +74,7 @@ Open `http://localhost:3000` and click a **Quick Demo Login** preset (or create 
 Creates a fresh, isolated user with default city coordinates and returns a Bearer token usable on both `/api/*` and `/mcp`:
 
 ```bash
-curl -X POST http://localhost:8000/api/eval/token \
+curl -X POST https://twiggy-genie-api-aqhq.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"jain","allergens":["peanut","dairy"],"city":"Bengaluru","budget":500}'
 ```
@@ -104,7 +105,7 @@ The Remote MCP server exposes **8 typed tools** at `/mcp` (`stateless_http=True`
       "args": [
         "-y",
         "mcp-remote",
-        "http://localhost:8000/mcp",
+        "https://twiggy-genie-api-aqhq.onrender.com/mcp",
         "--header",
         "Authorization: Bearer <YOUR_TOKEN>"
       ]
@@ -119,7 +120,7 @@ The Remote MCP server exposes **8 typed tools** at `/mcp` (`stateless_http=True`
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "http://localhost:8000/mcp",
+      "url": "https://twiggy-genie-api-aqhq.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer <YOUR_TOKEN>"
       }
@@ -131,10 +132,10 @@ The Remote MCP server exposes **8 typed tools** at `/mcp` (`stateless_http=True`
 ### MCP Inspector
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:8000/mcp
+npx @modelcontextprotocol/inspector https://twiggy-genie-api-aqhq.onrender.com/mcp
 ```
 
-In Inspector, select **Streamable HTTP**, paste `http://localhost:8000/mcp`, and add header `Authorization: Bearer <YOUR_TOKEN>`.
+In Inspector, select **Streamable HTTP**, paste `https://twiggy-genie-api-aqhq.onrender.com/mcp`, and add header `Authorization: Bearer <YOUR_TOKEN>`.
 
 ---
 

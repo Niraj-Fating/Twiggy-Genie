@@ -276,7 +276,7 @@ export default function HomePage() {
               Twiggy Genie
             </h1>
             <p className="text-[11px] text-[#64615b]">
-              Gemini 2.5 Flash · Remote MCP · Code-Enforced Guardrails
+              Gemini 3.5 Flash-Lite · Remote MCP · Code-Enforced Guardrails
             </p>
           </div>
         </div>

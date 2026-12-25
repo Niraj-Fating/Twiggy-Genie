@@ -13,7 +13,7 @@ flowchart LR
 
     subgraph API["FastAPI Backend (backend/main.py)"]
         REST["REST Routes (/api/*)<br/>Auth, Eval Token, Profile,<br/>Catalog, Cart, Orders, SSE"]
-        AGENT["Gemini 2.5 Flash Agent<br/>(backend/agent.py)<br/>POST /api/chat (SSE)"]
+        AGENT["Gemini 3.5 Flash-Lite Agent<br/>(backend/agent.py)<br/>POST /api/chat (SSE)"]
         MW["MCPBearerAuthMiddleware<br/>Authorization: Bearer -> ContextVar"]
         MCP["FastMCP (/mcp)<br/>8 Typed Tools<br/>(stateless_http, json_response)"]
         SVC["CommerceService<br/>(backend/services.py)"]
