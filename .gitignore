@@ -1,0 +1,29 @@
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+frontend/.env.local
+
+# Local SQLite database
+backend/twiggy_genie.db
+backend/*.db-journal
+backend/*.db-wal
+backend/*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
