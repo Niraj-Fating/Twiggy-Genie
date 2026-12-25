@@ -607,8 +607,9 @@ def run_evaluations(
     avg_latency = sum(t["latency_s"] for t in traces) / total if total else 0.0
     total_cost = sum(t["estimated_cost_usd"] for t in traces)
 
+    live_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     report = {
-        "mode": "live-gemini-2.5-flash" if resolved_mode == "live" else "mcp-api-deterministic",
+        "mode": f"live-{live_model}" if resolved_mode == "live" else "mcp-api-deterministic",
         "intents_run": total,
         "passed": passed_count,
         "failed": total - passed_count,

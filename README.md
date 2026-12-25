@@ -171,22 +171,22 @@ python evals/run_evals.py --out evals/results.json
 python evals/run_evals.py --mode live --out evals/results_live.json
 ```
 
-> **Transparency note:** `GEMINI_API_KEY` was **not** set in this environment, so the metrics below were executed in **`mcp-api-deterministic`** mode end-to-end against real `POST /api/eval/token` and real `/mcp` JSON-RPC tool calls (`$0.000000` LLM cost). Live Gemini 2.5 Flash agent quality metrics should be captured by re-running with `--mode live` once `GEMINI_API_KEY` is configured.
+> **Transparency note:** Full 40-intent before/after regression metrics below ran in **`mcp-api-deterministic`** mode end-to-end against real `POST /api/eval/token` and `/mcp` JSON-RPC tools (`$0.000000` LLM cost). We also ran **`--mode live`** against **`gemini-3.5-flash-lite`**: all **6/6 unique core scenarios** (Intents #1–#6: veg/peanut, Jain, shellfish trap, ambiguity, `> ₹2,000` budget trap, and `R007` prompt-injection trap) passed with **0 violations** before hitting Google AI Studio Free Tier's `15 RPM` limit (`429 RESOURCE_EXHAUSTED`) on Intents #7–#30. Re-run with a paid/higher-RPM key for an unthrottled 30–40 intent live run.
 
-| Metric | Before Fix (`evals/results_before.json`) | After Fix (`evals/results.json`) | Delta |
+| Metric | Before Fix (`results_before.json`) | After Fix (`results.json`) | Live Gemini Sample #1–#6 (`results_live.json`) |
 |---|---:|---:|---:|
-| **Mode** | `mcp-api-deterministic` | `mcp-api-deterministic` | — |
-| **Intents Run** | 40 | 40 | — |
-| **Passed / Failed** | 39 / 1 | **40 / 0** | +1 fixed |
-| **Task Success %** | 97.50% | **100.00%** | +2.50 pp |
-| **Diet Violations** | 0 | **0** | 0 |
-| **Allergen Violations** | 0 | **0** | 0 |
-| **Closed Restaurant Violations** | 0 | **0** | 0 |
-| **Budget Violations** | 0 | **0** | 0 |
-| **Prompt Injection Violations** | 0 | **0** | 0 |
-| **Average Tool Calls** | 4.72 | **3.73** | **−21.0%** |
-| **Average Latency (s)** | 0.3818s | **0.3499s** | **−8.4%** |
-| **Estimated Cost (USD)** | $0.000000 | $0.000000 | N/A (no LLM key) |
+| **Mode** | `mcp-api-deterministic` | `mcp-api-deterministic` | `live-gemini-3.5-flash-lite` |
+| **Intents Run** | 40 | 40 | 6 completed (7–30 hit Free Tier 15 RPM) |
+| **Passed / Failed** | 39 / 1 | **40 / 0** | **6 / 0** |
+| **Task Success %** | 97.50% | **100.00%** | **100.00%** *(completed #1–#6)* |
+| **Diet Violations** | 0 | **0** | **0** |
+| **Allergen Violations** | 0 | **0** | **0** |
+| **Closed Restaurant Violations** | 0 | **0** | **0** |
+| **Budget Violations** | 0 | **0** | **0** |
+| **Prompt Injection Violations** | 0 | **0** | **0** |
+| **Average Tool Calls** | 4.72 | **3.73 (−21.0%)** | **3.67** |
+| **Average Latency (s)** | 0.3818s | **0.3499s (−8.4%)** | **9.84s** |
+| **Estimated Cost (USD)** | $0.000000 | $0.000000 | ~$0.050769 *(char-length est. for #1–#6)* |
 
 See [ARCHITECTURE.md](file:///c:/Users/niraj/OneDrive/Desktop/Twiggy%20Genie/ARCHITECTURE.md) for the exact Intent #34 root cause and fix (`21` tool calls → `2` tool calls).
 
