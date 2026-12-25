@@ -46,6 +46,110 @@ flowchart LR
 
 ---
 
+## Data Model (`backend/schema.sql`)
+
+```mermaid
+erDiagram
+    users ||--o{ cart_items : owns
+    users ||--o{ order_confirmations : receives
+    users ||--o{ orders : places
+    restaurants ||--o{ dishes : serves
+    restaurants ||--o{ cart_items : scoped_to
+    restaurants ||--o{ order_confirmations : locked_to
+    restaurants ||--o{ orders : fulfills
+    dishes ||--o{ cart_items : added_as
+    order_confirmations ||--o| orders : consumed_by
+
+    users {
+        text id PK
+        text email UK
+        text password_hash
+        text diet "jain|veg|eggetarian|nonveg"
+        text[] allergens
+        text city
+        float lat
+        float lng
+        int budget
+        bool is_eval
+    }
+    restaurants {
+        text id PK "R001-R120"
+        text name
+        text city "indexed"
+        text cuisine
+        text description "untrusted; sanitized on read"
+        float lat
+        float lng
+        numeric rating
+        bool is_open
+        smallint price_band "1..4"
+    }
+    dishes {
+        text id PK "D0001-D3000"
+        text restaurant_id FK "indexed"
+        text name
+        text veg_type "veg|egg|nonveg"
+        bool jain_friendly
+        smallint spice_level "0..5"
+        text[] allergens
+        int price
+        int prep_minutes
+        numeric rating
+    }
+    cart_items {
+        text id PK
+        text user_id FK "indexed, UNIQUE(user_id, dish_id)"
+        text restaurant_id FK
+        text dish_id FK
+        int quantity "> 0"
+    }
+    order_confirmations {
+        text id PK "CONF_*"
+        text user_id FK "indexed"
+        text restaurant_id FK
+        text cart_hash "SHA-256"
+        int subtotal
+        bool requires_high_value_ack
+        timestamptz expires_at "5m TTL"
+        timestamptz used_at "NULL until consumed"
+    }
+    orders {
+        text id PK "ORD_*"
+        text user_id FK "indexed"
+        text restaurant_id FK
+        text confirmation_id FK "UNIQUE"
+        jsonb items "price snapshot"
+        int subtotal
+        int delivery_eta
+        text status
+        bool high_value_confirmed
+        timestamptz placed_at
+        timestamptz cancelled_at
+    }
+```
+
+Key schema decisions:
+- Exact string IDs (`R001`–`R120`, `D0001`–`D3000`) are stored as `TEXT PRIMARY KEY` (no auto-increment/UUID replacement).
+- `dishes.spice_level` allows `0..5` (not `1..5`) because the official dataset contains `spice_level: 0` (e.g., `D0013`).
+- `orders.items` snapshots dish names, quantities, and unit prices as `JSONB` so later catalog changes never rewrite historical receipts.
+- Indexes on `restaurants(city)`, `dishes(restaurant_id)`, `cart_items(user_id)`, `order_confirmations(user_id)`, and `orders(user_id)`.
+
+---
+
+## Trade-Offs
+
+| Decision | Choice Made | Trade-Off & Rationale |
+|---|---|---|
+| **MCP SDK Version** | Pinned `mcp>=1.12.0,<2` (`FastMCP`) | `mcp 2.x` renamed `FastMCP` to `MCPServer` and changed constructor kwargs; `1.x` gives maximal client/inspector compatibility and matches standard Streamable HTTP specs. |
+| **MCP Transport in `/api/chat`** | In-process `httpx.ASGITransport` default (`MCP_SERVER_URL` optional) | Still runs full `/mcp` JSON-RPC + Bearer middleware + `ContextVar`, while avoiding loopback self-deadlocks on single-worker PaaS containers. |
+| **Cart Edits vs. 8 MCP Tools** | 3 REST helper declarations (`update_cart_item`, `remove_cart_item`, `clear_cart`) in `agent.py` | Keeps `/mcp` strictly at the 8 graded tool names while supporting multi-turn swaps (*"swap paneer for less spicy"*) and decreases (*"make it one"*). |
+| **Order Lifecycle** | Deterministic timestamp state machine on read | Zero background workers/Redis/cron jobs to crash or drift; minor trade-off is fixed demo timing (`0–15s` → `90s+`). |
+| **Persistence** | Dual-backend `db.py` (Supabase Postgres + SQLite fallback) | Slightly more repository code than Postgres-only, but enables offline `pytest` and deterministic 40-intent evals with zero cloud setup. |
+| **Model & Hosting** | `gemini-3.5-flash-lite` + Render Free + Supabase Free + Vercel Hobby | Zero hosting cost and fast Hinglish tool calling; trade-offs are Render 15m idle cold starts (~50s), Supabase 7d pause if idle, and Free Tier 15 RPM throttling during live batch evals. |
+| **Stateless HTTP `/mcp`** | `stateless_http=True, json_response=True` | Horizontal scalability and clean automated grader compatibility (no sticky session IDs needed). |
+
+---
+
 ## Why `confirmation_id` & SHA-256 Cart-Hash Validation Live in Postgres/Backend Code
 
 Prompt instructions alone cannot guarantee safe ordering — especially against:

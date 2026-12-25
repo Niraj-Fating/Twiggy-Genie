@@ -39,7 +39,7 @@ $env:DATABASE_URL="postgresql://user:pass@host:5432/postgres"
 python backend/seed.py
 ```
 
-Configure environment variables (e.g., in `.env` at repo root):
+Configure environment variables by copying [`.env.example`](.env.example) to `.env` at the repo root (and optionally [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`):
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
@@ -69,9 +69,14 @@ Open `http://localhost:3000` and click a **Quick Demo Login** preset (or create 
 
 ---
 
-## Getting a Test Token (`POST /api/eval/token`)
+## Test Logins & Eval Token (`POST /api/eval/token`)
 
-Creates a fresh, isolated user with default city coordinates and returns a Bearer token usable on both `/api/*` and `/mcp`:
+In the web app (https://twiggy-genie-dun-omega.vercel.app), use any of the **3 one-click Quick Demo Login presets** (no signup required):
+- **Veg · Bengaluru** (`₹500`, no peanuts)
+- **Jain · Mumbai** (`₹600`, no dairy)
+- **Non-Veg · Hyderabad** (`₹800`, no shellfish)
+
+Or create an account on the **Create Account** tab. For programmatic/MCP testing, `POST /api/eval/token` creates a fresh, isolated user with default city coordinates and returns a Bearer token usable on both `/api/*` and `/mcp`:
 
 ```bash
 curl -X POST https://twiggy-genie-api-aqhq.onrender.com/api/eval/token \
@@ -188,7 +193,34 @@ python evals/run_evals.py --mode live --out evals/results_live.json
 | **Average Latency (s)** | 0.3818s | **0.3499s (−8.4%)** | **9.84s** |
 | **Estimated Cost (USD)** | $0.000000 | $0.000000 | ~$0.050769 *(char-length est. for #1–#6)* |
 
-See [ARCHITECTURE.md](file:///c:/Users/niraj/OneDrive/Desktop/Twiggy%20Genie/ARCHITECTURE.md) for the exact Intent #34 root cause and fix (`21` tool calls → `2` tool calls).
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact Intent #34 root cause and fix (`21` tool calls → `2` tool calls).
+
+---
+
+## Feature Status
+
+| Area | Feature | Status | Notes |
+|---|---|---|---|
+| **M1: Auth & Data** | Postgres schema (`schema.sql`), exact IDs `R001`–`R120` / `D0001`–`D3000`, idempotent `seed.py` | ✅ Complete | Seeded live on Supabase PostgreSQL (120 / 3,000) |
+| **M1: Auth & Data** | Signup, Login, Profile (`GET`/`PATCH`), `POST /api/eval/token`, strict per-user isolation | ✅ Complete | `scrypt` hashing + HS256 JWT |
+| **M2/M5: Guardrails** | Diet gate, allergen synonym normalization, closed-restaurant block, Haversine ETA | ✅ Complete | Enforced in Python (`backend/guardrails.py`) |
+| **M2/M5: Guardrails** | `<restaurant_data>` prompt-injection sanitizer, `> ₹2,000` gate, SHA-256 single-use `confirmation_id`, lifecycle + cancel cutoff | ✅ Complete | Verified on all 8 dataset injection templates |
+| **M3: Remote MCP** | Streamable HTTP `/mcp`, `MCPBearerAuthMiddleware` + `ContextVar`, 8 typed tools (no `user_id`) | ✅ Complete | Verified live on Render `/mcp` |
+| **M4: Genie Agent** | `POST /api/chat` SSE with `gemini-3.5-flash-lite`, Hinglish, multi-turn cart edits, ask-at-most-one-question, hard confirmation gate | ✅ Complete | Switched from deprecated `gemini-2.5-flash` |
+| **G1 / G2 / G3** | Collapsible tool-call traces, last-5-orders preference memory, live order SSE (`/api/orders/{id}/stream`) | ✅ Complete | Verified in frontend + `test_agent.py` |
+| **Bonuses** | Web Speech API (`en-IN` mic + voice reply toggle), Open-Meteo weather/time quick-order chips | ✅ Complete | Graceful fallback when offline / unsupported |
+| **M6: Evals** | 40-intent `evals/run_evals.py` (`mcp-api-deterministic` + `--mode live`) | ✅ Partial (Live RPM) | 40/40 deterministic; 6/6 unique live scenarios passed before Free Tier 15 RPM limit |
+| **Deployment** | Render (backend + `/mcp`), Supabase (Postgres), Vercel (frontend) | ✅ Live | Render Free sleeps after 15m idle; Supabase Free pauses after 7d idle |
+
+---
+
+## AI Usage Log
+
+This project was built iteratively in 5 gated phases with AI pair-programming assistance (Antigravity / Gemini):
+- **Phase 1–2 (Backend & Guardrails)**: Generated `schema.sql`, `seed.py`, `guardrails.py`, `db.py`, `services.py`, `main.py`, and 62 pytest unit/integration tests; inspected dataset files to catch `spice_level = 0` (`D0013`) and all 8 injection strings.
+- **Phase 3 (Remote MCP)**: Verified installed `mcp` SDK version and pinned `mcp>=1.12.0,<2` (`FastMCP`) after `mcp 2.4.1` renamed `FastMCP` to `MCPServer`; built pure-ASGI Bearer auth middleware and 6 `/mcp` HTTP tests.
+- **Phase 4 (Agent & Web App)**: Built `agent.py` (with hard `is_explicit_order_confirmation()` gate + 3 REST cart-edit helpers) and Next.js 15 split-screen UI; switched `layout.tsx` from `next/font/google` to `<link>` fonts after a Next 15.5.31 font-loader `TypeError`; scoped `tsconfig.json` `typeRoots`.
+- **Phase 5 (Evals & Live Deploy)**: Caught real Intent #34 failure (Hyderabad has 0 `Desserts` / `<= ₹150` dishes → 21 tool calls) and fixed `search_restaurants` to return `safe_dish_count`, `min_safe_price`, and `safe_alternatives` (21 → 2 calls); switched `GEMINI_MODEL` to `gemini-3.5-flash-lite` after `gemini-2.5-flash` returned `404`; resolved GitHub Push Protection block by scrubbing `.env.example` and rewriting local history; configured Supabase Session pooler (`%40` password encoding), Render `CORS_ORIGINS`, and Vercel env vars.
 
 ---
 
